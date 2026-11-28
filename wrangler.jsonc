@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "app",
+	"compatibility_date": "2026-10-29",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	// Brainer makes the database and fills in its id when it deploys.
+	"d1_databases": [{ "binding": "DB", "database_name": "app", "database_id": "local", "migrations_dir": "migrations" }]
+}

@@ -1,0 +1,173 @@
+.store {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+
+.store-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.store-list li {
+  border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.store-list h2 {
+  margin: 0 0 0.5rem;
+}
+
+.store-section {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.store-prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.store-prices button,
+.store-button,
+.store form > button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  background: #111;
+  color: #fff;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.store-download {
+  display: inline-block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+/* /pricing: the plans side by side, the most popular raised, Monthly/Yearly as two links. */
+.pricing {
+  max-width: 72rem;
+}
+
+.pricing-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.6rem;
+  background: color-mix(in oklab, currentColor 7%, transparent);
+}
+
+.pricing-toggle a {
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.45rem;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.pricing-toggle a[aria-current="page"] {
+  background: #fff;
+  color: #111;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.pricing-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  align-items: start;
+}
+
+.pricing-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  border-radius: 0.9rem;
+  padding: 1.5rem 1.25rem;
+}
+
+.pricing-card h2 {
+  margin: 0;
+}
+
+.pricing-card--popular {
+  border-color: #111;
+  box-shadow: 0 0 0 1px #111;
+}
+
+.pricing-badge {
+  position: absolute;
+  top: -0.7rem;
+  left: 1.25rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pricing-gives,
+.pricing-note {
+  margin: 0;
+  opacity: 0.7;
+}
+
+.pricing-price {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.pricing-price span {
+  font-size: 1rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.pricing-price em {
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, #16a34a 15%, transparent);
+  color: #15803d;
+}
+
+.pricing-card form > button,
+.pricing-card .store-button {
+  width: 100%;
+  text-align: center;
+}
+
+.pricing-includes {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.pricing-includes li::before {
+  content: "✓";
+  margin-right: 0.5rem;
+  font-weight: 700;
+}
