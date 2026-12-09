@@ -1,14 +1,17 @@
 import {
+  generateClaudeMessage,
   generateAgentMessage,
   evaluateQualification,
   ConversationContext,
   ConversationState,
+  type Message,
+  type ProspectProfile,
 } from "@/lib/demo-agent";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
  * POST /api/demo/agent/message
- * Process a user message and return agent response
+ * Process a user message and return agent response using Claude
  */
 export async function POST(request: NextRequest) {
   try {
@@ -17,8 +20,9 @@ export async function POST(request: NextRequest) {
       userMessage?: string;
       conversationState?: string;
       prospect?: Record<string, unknown>;
+      messageHistory?: Array<{ role: string; content: string }>;
     };
-    const { conversationId, userMessage, conversationState, prospect } = body;
+    const { conversationId, userMessage, conversationState, prospect, messageHistory } = body;
 
     if (!conversationId || !userMessage || !conversationState) {
       return NextResponse.json(
@@ -31,27 +35,38 @@ export async function POST(request: NextRequest) {
     }
 
     // Reconstruct conversation context from client
-    // In production, this would be loaded from database
+    // messageHistory contains the full conversation for Claude context
+    const contextMessages: Message[] = (messageHistory || []).map((msg, i) => ({
+      id: `msg_${i}`,
+      role: msg.role as "user" | "agent",
+      content: msg.content,
+      type: "text" as const,
+      timestamp: new Date(),
+    }));
+
     const context: ConversationContext = {
       id: conversationId,
-      prospect: prospect || {},
+      prospect: (prospect as ProspectProfile) || {},
       state: conversationState as ConversationState,
-      messages: [
-        {
-          id: `msg_${Date.now()}`,
-          role: "user",
-          content: userMessage,
-          type: "text",
-          timestamp: new Date(),
-        },
-      ],
+      messages: contextMessages,
       booking_link_sent: false,
       created_at: new Date(),
       updated_at: new Date(),
     };
 
-    // Generate agent response
-    const agentResponse = generateAgentMessage(context, userMessage);
+    // Try to generate response using Claude first
+    let agentResponse = generateAgentMessage(context, userMessage);
+    
+    // Use Claude if API key is available
+    if (process.env.CLAUDE_API_KEY) {
+      try {
+        agentResponse = await generateClaudeMessage(context, userMessage);
+      } catch (claudeError) {
+        console.warn("Claude API error, falling back to rule-based response:", claudeError);
+        // Fall back to rule-based response
+        agentResponse = generateAgentMessage(context, userMessage);
+      }
+    }
 
     // Evaluate qualification if signals are present
     let qualificationResult = null;
@@ -60,16 +75,6 @@ export async function POST(request: NextRequest) {
         agentResponse.qualificationSignals
       );
     }
-
-    // TODO: Update conversation in database when Claude API key is available
-    // db.update('demo_conversations', {
-    //   id: conversationId,
-    //   conversation_state: agentResponse.nextState,
-    //   messages_count: (old_count + 1),
-    //   qualified: qualificationResult?.qualified,
-    //   qualification_reason: qualificationResult?.reason,
-    //   updated_at: new Date().toISOString(),
-    // });
 
     return NextResponse.json({
       conversationId,

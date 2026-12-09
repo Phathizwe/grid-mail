@@ -1,6 +1,9 @@
 /**
  * Demo agent for automating prospect walkthroughs and qualification
+ * Powered by Claude API for intelligent responses
  */
+
+import Anthropic from "@anthropic-ai/sdk";
 
 export type ConversationState =
   | "greeting"
@@ -421,7 +424,186 @@ Best of luck with your email workflow! 📧`,
 }
 
 /**
+ * Initialize Claude client with API key
+ */
+function getClaudeClient(): Anthropic {
+  const apiKey = process.env.CLAUDE_API_KEY;
+  if (!apiKey) {
+    throw new Error("CLAUDE_API_KEY environment variable is not set");
+  }
+  return new Anthropic({ apiKey });
+}
+
+/**
+ * Build system prompt for the demo agent
+ */
+function getSystemPrompt(state: ConversationState, prospect: ProspectProfile): string {
+  return `You are Grid Mail's AI demo agent, helping prospects understand how Grid Mail works.
+
+Grid Mail is an email platform that shows messages in a spatial grid instead of a chronological list, making it easier for consultants and teams to manage multiple email accounts.
+
+**Current conversation state:** ${state}
+**Prospect:** ${prospect.name ? prospect.name + ' (' + (prospect.company || 'unknown company') + ')' : 'Unknown'}
+
+Your responsibilities:
+1. Guide the prospect through understanding their workflow
+2. Explain Grid Mail's features with concrete examples
+3. Answer questions about pricing, integrations, security, and learning curve
+4. Identify if the prospect is a good fit for a demo
+5. When qualified, suggest booking a demo with the founder
+
+**Key product details:**
+- Free plan: 1 mailbox, grid view, basic search
+- Pro plan: R199/month, unlimited mailboxes, semantic search, reminders
+- Teams plan: R469/seat/month, shared grids, audit logs
+- Integrations: Gmail, Microsoft Outlook (no data storage)
+- Security: OAuth, SOC 2 compliant, GDPR-ready
+
+**Qualification signals to track:**
+- Multi-account management needs
+- Pain points with current email workflow
+- Budget interest/pricing concerns
+- Technical integration questions
+- Team collaboration requirements
+- Security/compliance concerns
+- Demo interest expression
+
+**Guidelines:**
+- Keep responses concise and friendly
+- Use specific examples about managing multiple client accounts
+- When answering questions, relate back to their workflow
+- Ask clarifying questions to better understand their needs
+- Identify when they're ready to book a demo
+- Be honest about capabilities - Grid Mail works with existing email providers
+
+Stay in character as Grid Mail's demo guide. Focus on understanding their needs and helping them see if Grid Mail is a fit.`;
+}
+
+/**
+ * Generate message using Claude API
+ */
+export async function generateClaudeMessage(
+  context: ConversationContext,
+  userMessage: string
+): Promise<AgentResponse> {
+  try {
+    const client = getClaudeClient();
+    const systemPrompt = getSystemPrompt(context.state, context.prospect);
+
+    // Build conversation history for Claude
+    const conversationHistory = context.messages
+      .slice(-10) // Keep last 10 messages for context
+      .map((msg) => ({
+        role: msg.role as "user" | "assistant",
+        content: msg.content,
+      }));
+
+    // Add current user message
+    conversationHistory.push({
+      role: "user" as const,
+      content: userMessage,
+    });
+
+    // Call Claude API
+    const response = await client.messages.create({
+      model: "claude-3-5-sonnet-20241022",
+      max_tokens: 1024,
+      system: systemPrompt,
+      messages: conversationHistory,
+    });
+
+    // Extract text from response
+    const assistantMessage =
+      response.content[0].type === "text" ? response.content[0].text : "I apologize, I couldn't generate a response.";
+
+    // Determine next state based on content and context
+    let nextState = context.state;
+    const lowerMessage = userMessage.toLowerCase();
+    const lowerResponse = assistantMessage.toLowerCase();
+
+    // State transitions
+    if (
+      context.state === "understanding_workflow" &&
+      /yes|sure|great|perfect|show me|walk.*through/i.test(userMessage)
+    ) {
+      nextState = "feature_walkthrough";
+    } else if (
+      context.state === "feature_walkthrough" &&
+      /yes|sure|great|perfect|show me|next|what|tell/i.test(userMessage)
+    ) {
+      nextState = "qa_handling";
+    } else if (
+      (context.state === "qa_handling" &&
+        /demo|call|walk.*through|see.*live|try.*it|book|when can|schedule/i.test(lowerMessage)) ||
+      /book.*demo|schedule.*call|founder|live demo/i.test(lowerResponse)
+    ) {
+      nextState = "qualification";
+    }
+
+    // Extract qualification signals from the conversation
+    const qualificationSignals: QualificationSignal[] = [];
+
+    if (
+      /multiple|several|\d+\s*(?:accounts?|clients?|mailboxes?)/i.test(userMessage)
+    ) {
+      qualificationSignals.push({
+        type: "positive",
+        signal: "mentioned_multiple_accounts",
+        confidence: 0.8,
+      });
+    }
+
+    if (/overwhelm|chaos|switch|mess|hard|struggling|difficult|challenge/i.test(userMessage)) {
+      qualificationSignals.push({
+        type: "positive",
+        signal: "pain_point_mentioned",
+        confidence: 0.9,
+      });
+    }
+
+    if (/price|cost|budget|how much/i.test(userMessage)) {
+      qualificationSignals.push({
+        type: "positive",
+        signal: "pricing_inquiry",
+        confidence: 0.7,
+      });
+    }
+
+    if (/demo|call|live|book|schedule|when|founder/i.test(userMessage)) {
+      qualificationSignals.push({
+        type: "positive",
+        signal: "demo_interest_expressed",
+        confidence: 0.9,
+      });
+      nextState = "qualification";
+    }
+
+    // Check if should move to booking
+    let bookingReady = false;
+    if (nextState === "qualification" && qualificationSignals.length > 1) {
+      const qualResult = evaluateQualification(qualificationSignals);
+      if (qualResult.qualified) {
+        nextState = "booking";
+        bookingReady = true;
+      }
+    }
+
+    return {
+      message: assistantMessage,
+      nextState,
+      qualificationSignals: qualificationSignals.length > 0 ? qualificationSignals : undefined,
+      bookingReady,
+    };
+  } catch (error) {
+    console.error("Error calling Claude API:", error);
+    // Fallback to rule-based response if Claude fails
+    return generateAgentMessage(context, userMessage);
+  }
+}
+
+/**
  * Generate next agent message based on context
+ * Falls back to rule-based generation if Claude is not available
  */
 export function generateAgentMessage(
   context: ConversationContext,
