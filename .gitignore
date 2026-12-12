@@ -51,3 +51,5 @@ next-env.d.ts
 # npm run check screenshots
 /verify/
 # Deployment test
+.pages-build
+out
