@@ -1,6 +1,4 @@
-"use server";
-
-import { sendFormEntry } from "@/lib/forms";
+import { postForm } from "@/lib/forms-client";
 
 export async function submitFeatureForm(
   email: string,
@@ -9,7 +7,7 @@ export async function submitFeatureForm(
   page?: string
 ) {
   try {
-    const success = await sendFormEntry({
+    const result = await postForm({
       kind: "feature",
       email: email.trim(),
       message: feature.trim(),
@@ -19,11 +17,7 @@ export async function submitFeatureForm(
       page,
     });
 
-    if (success) {
-      return { success: true };
-    } else {
-      return { success: false, error: "Failed to send your request. Please try again." };
-    }
+    return result;
   } catch (error) {
     console.error("Feature form submission error:", error);
     return { success: false, error: "An error occurred. Please try again later." };

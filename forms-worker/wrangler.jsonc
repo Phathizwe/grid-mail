@@ -1,0 +1,16 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "gridmail-forms",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-29",
+	"compatibility_flags": ["nodejs_compat"],
+	"vars": {
+		"ALLOWED_ORIGINS": "https://gridmail.app,https://www.gridmail.app",
+		"NOTIFY_EMAIL": "grid-mail@brainer.one"
+	},
+	// Create with: wrangler d1 create gridmail-forms, then paste the id here.
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "gridmail-forms", "database_id": "local", "migrations_dir": "migrations" }
+	]
+	// Secrets (wrangler secret put): BRAINER_MAIL_URL, BRAINER_MAIL_KEY
+}

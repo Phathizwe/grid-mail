@@ -1,0 +1,12 @@
+{
+  "name": "gridmail-forms-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --persist-to .wrangler/state",
+    "migrate:local": "wrangler d1 migrations apply gridmail-forms --local --persist-to .wrangler/state",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.155.0", "@cloudflare/workers-types": "^4.20250101.0", "typescript": "^5" }
+}

@@ -1,6 +1,4 @@
-"use server";
-
-import { sendFormEntry } from "@/lib/forms";
+import { postForm } from "@/lib/forms-client";
 
 export async function submitDemoForm(
   name: string,
@@ -10,7 +8,7 @@ export async function submitDemoForm(
   page?: string
 ) {
   try {
-    const success = await sendFormEntry({
+    const result = await postForm({
       kind: "demo",
       name: name.trim(),
       email: email.trim(),
@@ -21,11 +19,7 @@ export async function submitDemoForm(
       page,
     });
 
-    if (success) {
-      return { success: true };
-    } else {
-      return { success: false, error: "Failed to submit request. Please try again." };
-    }
+    return result;
   } catch (error) {
     console.error("Demo form submission error:", error);
     return { success: false, error: "An error occurred. Please try again later." };
